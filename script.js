@@ -56,7 +56,6 @@ const PIECES = [
 const canvas = document.getElementById("mainCanvas");
 const context = canvas.getContext("2d");
 const board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
-
 let currentPiece = createPiece(getRandomPieceType());
 let prevTimestamp = null;
 let passedTime = 0;
@@ -90,13 +89,30 @@ function gameLoop(timestamp) {
         passedTime = 0;
 
         if (!tryMoveDown()) {
-            lockPiece();
-            currentPiece = createPiece(getRandomPieceType());
+            onPieceLanded();
         }
 
         draw();
     }
     requestAnimationFrame(gameLoop);
+}
+
+function onPieceLanded() {
+    lockPiece();
+    const clearedLines = clearCompletedLines();
+    currentPiece = createPiece(getRandomPieceType());
+}
+
+function clearCompletedLines() {
+    let clearedLines = 0;
+    for (let row = 0; row < board.length; row++) {
+        if (board[row].every((cell) => cell !== 0)) {
+            clearedLines++;
+            board.splice(row, 1);
+            board.unshift(new Array(COLS).fill(0));
+        }
+    }
+    return countCompleteLine;
 }
 
 function lockPiece() {
@@ -123,7 +139,7 @@ function calculateStartRow(shape) {
 }
 
 function getRandomPieceType() {
-    return Math.floor(Math.random() * (PIECES.length-1)) + 1;
+    return Math.floor(Math.random() * (PIECES.length - 1)) + 1;
 }
 
 function createPiece(type) {
@@ -151,7 +167,9 @@ function bindKeyboardEvent() {
                 break;
             }
             case "ArrowDown": {
-                tryMoveDown();
+                if (!tryMoveDown()) {
+                    onPieceLanded();
+                }
                 break;
             }
             case "ArrowUp": {
